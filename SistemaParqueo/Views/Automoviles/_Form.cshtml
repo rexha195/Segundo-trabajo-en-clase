@@ -1,0 +1,29 @@
+@model AutomovilFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<input asp-for="Id" type="hidden" />
+<div class="mb-3">
+    <label asp-for="Color" class="form-label"></label>
+    <input asp-for="Color" class="form-control" />
+    <span asp-validation-for="Color" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Ano" class="form-label"></label>
+    <input asp-for="Ano" type="number" class="form-control" />
+    <span asp-validation-for="Ano" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Fabricante" class="form-label"></label>
+    <input asp-for="Fabricante" class="form-control" />
+    <span asp-validation-for="Fabricante" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Tipo" class="form-label"></label>
+    <select asp-for="Tipo" class="form-select">
+        <option value="">Seleccione un tipo</option>
+        <option value="sedán">Sedán</option>
+        <option value="4x4">4x4</option>
+        <option value="moto">Moto</option>
+    </select>
+    <span asp-validation-for="Tipo" class="text-danger"></span>
+</div>

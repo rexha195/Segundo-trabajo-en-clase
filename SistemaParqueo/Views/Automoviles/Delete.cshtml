@@ -1,0 +1,23 @@
+@model PrqAutomovile
+@{
+    ViewData["Title"] = "Eliminar automóvil";
+}
+
+<h1>Eliminar automóvil</h1>
+<p>¿Está seguro de que desea eliminar este automóvil?</p>
+<dl class="row">
+    <dt class="col-sm-2">ID</dt>
+    <dd class="col-sm-10">@Model.Id</dd>
+    <dt class="col-sm-2">Color</dt>
+    <dd class="col-sm-10">@Model.Color</dd>
+    <dt class="col-sm-2">Año</dt>
+    <dd class="col-sm-10">@Model.Ano</dd>
+    <dt class="col-sm-2">Fabricante</dt>
+    <dd class="col-sm-10">@Model.Fabricante</dd>
+    <dt class="col-sm-2">Tipo</dt>
+    <dd class="col-sm-10">@Model.Tipo</dd>
+</dl>
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Confirmar eliminación</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>

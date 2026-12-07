@@ -1,0 +1,20 @@
+@model PrqAutomovile
+@{
+    ViewData["Title"] = "Detalles del automóvil";
+}
+
+<h1>Detalles del automóvil</h1>
+<dl class="row">
+    <dt class="col-sm-2">ID</dt>
+    <dd class="col-sm-10">@Model.Id</dd>
+    <dt class="col-sm-2">Color</dt>
+    <dd class="col-sm-10">@Model.Color</dd>
+    <dt class="col-sm-2">Año</dt>
+    <dd class="col-sm-10">@Model.Ano</dd>
+    <dt class="col-sm-2">Fabricante</dt>
+    <dd class="col-sm-10">@Model.Fabricante</dd>
+    <dt class="col-sm-2">Tipo</dt>
+    <dd class="col-sm-10">@Model.Tipo</dd>
+</dl>
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Editar</a>
+<a asp-action="Index" class="btn btn-secondary">Volver</a>

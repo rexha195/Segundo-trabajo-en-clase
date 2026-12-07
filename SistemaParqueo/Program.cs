@@ -8,6 +8,12 @@ var builder = WebApplication.CreateBuilder(args);
 // ... (código existente de builder)
 
 builder.Services.AddControllersWithViews(); // Asegúrate de que esta línea esté
+builder.Services.AddHttpClient("ParqueoApi", client =>
+{
+    var apiBaseUrl = builder.Configuration["ApiBaseUrl"]
+        ?? throw new InvalidOperationException("Falta configurar ApiBaseUrl.");
+    client.BaseAddress = new Uri(apiBaseUrl);
+});
 // Registramos el contexto de BD
 builder.Services.AddDbContext<ParqueoContext>(); 
 

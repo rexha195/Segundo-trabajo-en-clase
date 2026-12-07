@@ -1,0 +1,57 @@
+@model AutomovilIndexViewModel
+@{
+    ViewData["Title"] = "Automóviles";
+}
+
+<h1>Automóviles</h1>
+
+<form asp-action="Index" method="get" class="row g-3 align-items-end mb-3">
+    <div class="col-md-3">
+        <label asp-for="AnioInferior" class="form-label">Año Inferior</label>
+        <input asp-for="AnioInferior" type="number" class="form-control" />
+    </div>
+    <div class="col-md-3">
+        <label asp-for="AnioSuperior" class="form-label">Año Superior</label>
+        <input asp-for="AnioSuperior" type="number" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+</form>
+
+<div asp-validation-summary="All" class="text-danger"></div>
+
+<p>
+    <a asp-action="Create" class="btn btn-success">Crear automóvil</a>
+</p>
+
+<table class="table table-striped table-hover">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Color</th>
+            <th>Año</th>
+            <th>Fabricante</th>
+            <th>Tipo</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var automovil in Model.Automoviles)
+        {
+            <tr>
+                <td>@automovil.Id</td>
+                <td>@automovil.Color</td>
+                <td>@automovil.Ano</td>
+                <td>@automovil.Fabricante</td>
+                <td>@automovil.Tipo</td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@automovil.Id" class="btn btn-sm btn-info">Detalles</a>
+                    <a asp-action="Edit" asp-route-id="@automovil.Id" class="btn btn-sm btn-warning">Editar</a>
+                    <a asp-action="Delete" asp-route-id="@automovil.Id" class="btn btn-sm btn-danger">Eliminar</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,15 @@
+@model AutomovilFormViewModel
+@{
+    ViewData["Title"] = "Crear automóvil";
+}
+
+<h1>Crear automóvil</h1>
+<form asp-action="Create" method="post">
+    <partial name="_Form" model="Model" />
+    <button type="submit" class="btn btn-primary">Guardar</button>
+    <a asp-action="Index" class="btn btn-secondary">Volver</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
