@@ -1,29 +1,46 @@
-using Newtonsoft.Json;
 using SistemaParqueo.Models;
 using SistemaParqueo.Repositories.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SistemaParqueo.Repositories.Json;
 
 public class IngresosJsonRepository : IIngresosRepository
 {
-    private readonly string _filePath = @"..\Datos_Json\ingreso_automoviles.json";
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true,
+        ReferenceHandler = ReferenceHandler.IgnoreCycles
+    };
+
+    private readonly string _filePath;
     private List<PrqIngresoautomovile> _ingresos;
     private readonly IAutomovilesRepository _automovilesRepo;
     private readonly IParqueosRepository _parqueosRepo;
 
-    public IngresosJsonRepository(IAutomovilesRepository automovilesRepo, IParqueosRepository parqueosRepo)
+    public IngresosJsonRepository(
+        IAutomovilesRepository automovilesRepo,
+        IParqueosRepository parqueosRepo,
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
         _automovilesRepo = automovilesRepo;
         _parqueosRepo = parqueosRepo;
 
+        var configuredPath = configuration["OrigenDatos:Archivos:Ingresos"]
+            ?? throw new InvalidOperationException("Falta configurar OrigenDatos:Archivos:Ingresos.");
+        _filePath = Path.GetFullPath(configuredPath, environment.ContentRootPath);
+
         if (File.Exists(_filePath))
         {
             string json = File.ReadAllText(_filePath);
-            _ingresos = JsonConvert.DeserializeObject<List<PrqIngresoautomovile>>(json) ?? new List<PrqIngresoautomovile>();
+            _ingresos = JsonSerializer.Deserialize<List<PrqIngresoautomovile>>(json, JsonOptions) ?? new List<PrqIngresoautomovile>();
             
             foreach (var ingreso in _ingresos)
             {
@@ -102,9 +119,7 @@ public class IngresosJsonRepository : IIngresosRepository
 
     private void GuardarCambios()
     {
-        // Evitamos ciclos circulares al serializar relaciones
-        var settings = new JsonSerializerSettings { ReferenceLoopHandling = ReferenceLoopHandling.Ignore };
-        string json = JsonConvert.SerializeObject(_ingresos, Formatting.Indented, settings);
+        string json = JsonSerializer.Serialize(_ingresos, JsonOptions);
         File.WriteAllText(_filePath, json);
     }
 

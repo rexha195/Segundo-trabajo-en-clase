@@ -1,23 +1,36 @@
-using Newtonsoft.Json;
 using SistemaParqueo.Models;
 using SistemaParqueo.Repositories.Interfaces;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SistemaParqueo.Repositories.Json;
 
 public class ParqueosJsonRepository : IParqueosRepository
 {
-    private readonly string _filePath = @"..\Datos_Json\parqueos.json";
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true,
+        ReferenceHandler = ReferenceHandler.IgnoreCycles
+    };
+
+    private readonly string _filePath;
     private List<PrqParqueo> _parqueos;
 
-    public ParqueosJsonRepository()
+    public ParqueosJsonRepository(IConfiguration configuration, IHostEnvironment environment)
     {
+        var configuredPath = configuration["OrigenDatos:Archivos:Parqueos"]
+            ?? throw new InvalidOperationException("Falta configurar OrigenDatos:Archivos:Parqueos.");
+        _filePath = Path.GetFullPath(configuredPath, environment.ContentRootPath);
+
         if (File.Exists(_filePath))
         {
             string json = File.ReadAllText(_filePath);
-            _parqueos = JsonConvert.DeserializeObject<List<PrqParqueo>>(json) ?? new List<PrqParqueo>();
+            _parqueos = JsonSerializer.Deserialize<List<PrqParqueo>>(json, JsonOptions) ?? new List<PrqParqueo>();
         }
         else
         {
@@ -47,7 +60,7 @@ public class ParqueosJsonRepository : IParqueosRepository
 
     private void GuardarCambios()
     {
-        string json = JsonConvert.SerializeObject(_parqueos, Formatting.Indented);
+        string json = JsonSerializer.Serialize(_parqueos, JsonOptions);
         File.WriteAllText(_filePath, json);
     }
 

@@ -1,6 +1,7 @@
 using SistemaParqueo.Models;
 using SistemaParqueo.Repositories.Interfaces;
 using SistemaParqueo.Repositories.Context;
+using SistemaParqueo.Repositories.Json;
 var builder = WebApplication.CreateBuilder(args);
 // Usaremos los de Context (Base de datos) para este API
 // using SistemaParqueo.Repositories.Json; 
@@ -18,9 +19,12 @@ builder.Services.AddHttpClient("ParqueoApi", client =>
 builder.Services.AddDbContext<ParqueoContext>(); 
 
 // Inyección de dependencias para los repositorios
-builder.Services.AddScoped<IAutomovilesRepository, AutomovilesContextRepository>();
-builder.Services.AddScoped<IParqueosRepository, ParqueosContextRepository>();
-builder.Services.AddScoped<IIngresosRepository, IngresosContextRepository>();
+RegistrarRepositorio<IAutomovilesRepository, AutomovilesContextRepository, AutomovilesJsonRepository>(
+    builder.Services, builder.Configuration, "Automoviles");
+RegistrarRepositorio<IParqueosRepository, ParqueosContextRepository, ParqueosJsonRepository>(
+    builder.Services, builder.Configuration, "Parqueos");
+RegistrarRepositorio<IIngresosRepository, IngresosContextRepository, IngresosJsonRepository>(
+    builder.Services, builder.Configuration, "Ingresos");
 // Add services to the container.
 builder.Services.AddControllersWithViews()
 .AddJsonOptions(options =>
@@ -53,3 +57,28 @@ app.MapControllerRoute(
 
 
 app.Run();
+
+static void RegistrarRepositorio<TRepository, TDatabase, TJson>(
+    IServiceCollection services,
+    IConfiguration configuration,
+    string repositoryName)
+    where TRepository : class
+    where TDatabase : class, TRepository
+    where TJson : class, TRepository
+{
+    var source = configuration[$"OrigenDatos:{repositoryName}"];
+    if (string.Equals(source, "Database", StringComparison.OrdinalIgnoreCase))
+    {
+        services.AddScoped<TRepository, TDatabase>();
+        return;
+    }
+
+    if (string.Equals(source, "Json", StringComparison.OrdinalIgnoreCase))
+    {
+        services.AddScoped<TRepository, TJson>();
+        return;
+    }
+
+    throw new InvalidOperationException(
+        $"OrigenDatos:{repositoryName} debe ser 'Database' o 'Json'. Valor recibido: '{source ?? "(no configurado)"}'.");
+}

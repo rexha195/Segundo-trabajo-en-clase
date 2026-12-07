@@ -1,23 +1,36 @@
-using Newtonsoft.Json;
 using SistemaParqueo.Models;
 using SistemaParqueo.Repositories.Interfaces;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SistemaParqueo.Repositories.Json;
 
 public class AutomovilesJsonRepository : IAutomovilesRepository
 {
-    private readonly string _filePath = @"..\Datos_Json\automoviles.json";
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true,
+        ReferenceHandler = ReferenceHandler.IgnoreCycles
+    };
+
+    private readonly string _filePath;
     private List<PrqAutomovile> _automoviles;
 
-    public AutomovilesJsonRepository()
+    public AutomovilesJsonRepository(IConfiguration configuration, IHostEnvironment environment)
     {
+        var configuredPath = configuration["OrigenDatos:Archivos:Automoviles"]
+            ?? throw new InvalidOperationException("Falta configurar OrigenDatos:Archivos:Automoviles.");
+        _filePath = Path.GetFullPath(configuredPath, environment.ContentRootPath);
+
         if (File.Exists(_filePath))
         {
             string json = File.ReadAllText(_filePath);
-            _automoviles = JsonConvert.DeserializeObject<List<PrqAutomovile>>(json) ?? new List<PrqAutomovile>();
+            _automoviles = JsonSerializer.Deserialize<List<PrqAutomovile>>(json, JsonOptions) ?? new List<PrqAutomovile>();
         }
         else
         {
@@ -48,7 +61,7 @@ public class AutomovilesJsonRepository : IAutomovilesRepository
 
     private void GuardarCambios()
     {
-        string json = JsonConvert.SerializeObject(_automoviles, Formatting.Indented);
+        string json = JsonSerializer.Serialize(_automoviles, JsonOptions);
         File.WriteAllText(_filePath, json);
     }
 
