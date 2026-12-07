@@ -55,6 +55,11 @@ public class AutomovilesController : Controller
         }
     }
 
+    public IActionResult ConsultaMaestroDetalle()
+    {
+        return View();
+    }
+
     public async Task<IActionResult> Details(int id)
     {
         var automovil = await ObtenerAutomovil(id);

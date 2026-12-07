@@ -26,6 +26,13 @@ public class IngresosApiController : ControllerBase
         return Ok(ingreso);
     }
 
+    // GET: api/IngresosApi/porAutomovil/5
+    [HttpGet("porAutomovil/{idAutomovil:int}")]
+    public ActionResult<IEnumerable<PrqIngresoautomovile>> GetByAutomovil(int idAutomovil)
+    {
+        return Ok(_repository.ObtenerPorAutomovil(idAutomovil));
+    }
+
     // GET: api/IngresosApi/buscarPorTipo
     [HttpGet("buscarPorTipo")]
     public ActionResult<IEnumerable<PrqIngresoautomovile>> GetByTipo([FromQuery] string tipo, [FromQuery] DateTime fechaInicio, [FromQuery] DateTime fechaFin)

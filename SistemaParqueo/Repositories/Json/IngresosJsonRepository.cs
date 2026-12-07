@@ -42,6 +42,14 @@ public class IngresosJsonRepository : IIngresosRepository
         return _ingresos.FirstOrDefault(i => i.Consecutivo == id);
     }
 
+    public IEnumerable<PrqIngresoautomovile> ObtenerPorAutomovil(int idAutomovil)
+    {
+        return _ingresos
+            .Where(i => i.IdAutomovil == idAutomovil)
+            .OrderByDescending(i => i.FechaHoraEntrada)
+            .ToList();
+    }
+
     public decimal ObtenerPrecioPorHoraPorParqueo(int idParqueo)
     {
         var parqueo = _parqueosRepo.ObtenerPorId(idParqueo);

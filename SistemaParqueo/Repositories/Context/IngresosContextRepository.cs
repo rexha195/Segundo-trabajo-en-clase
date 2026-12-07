@@ -24,6 +24,15 @@ public class IngresosContextRepository : IIngresosRepository
             .FirstOrDefault(i => i.Consecutivo == id);
     }
 
+    public IEnumerable<PrqIngresoautomovile> ObtenerPorAutomovil(int idAutomovil)
+    {
+        return _context.PrqIngresoautomoviles
+            .AsNoTracking()
+            .Where(i => i.IdAutomovil == idAutomovil)
+            .OrderByDescending(i => i.FechaHoraEntrada)
+            .ToList();
+    }
+
     public decimal ObtenerPrecioPorHoraPorParqueo(int idParqueo)
     {
         var parqueo = _context.PrqParqueos.Find(idParqueo);
