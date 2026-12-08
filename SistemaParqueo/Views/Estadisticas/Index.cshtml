@@ -1,0 +1,275 @@
+@{
+    ViewData["Title"] = "Gráficas en Tiempo Real";
+}
+
+<div class="container-fluid">
+    <h1 class="mb-4">Gráficas en Tiempo Real</h1>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label for="provincia" class="form-label">Provincia</label>
+                    <select id="provincia" class="form-select">
+                        <option value="">Cargando provincias...</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label for="parqueo" class="form-label">Parqueo</label>
+                    <select id="parqueo" class="form-select" disabled>
+                        <option value="">Seleccione un parqueo</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-6 col-lg-2">
+                    <label for="fecha" class="form-label">Fecha</label>
+                    <input id="fecha" type="date" class="form-control" />
+                </div>
+                <div class="col-12 col-md-6 col-lg-2">
+                    <span class="form-label d-block">Movimiento</span>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="tipoMovimiento" id="entrada" value="entrada" checked />
+                            <label class="form-check-label" for="entrada">Entradas</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="tipoMovimiento" id="salida" value="salida" />
+                            <label class="form-check-label" for="salida">Salidas</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-2">
+                    <button id="consultar" type="button" class="btn btn-primary w-100">Consultar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mensaje" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-12 col-xl-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5">Total de Vehículos</h2>
+                    <div style="height: 300px"><canvas id="graficaTotal" aria-label="Total de vehículos por hora"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5">Vehículos tipo Sedán</h2>
+                    <div style="height: 300px"><canvas id="graficaSedan" aria-label="Vehículos sedán por hora"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5">Vehículos tipo 4x4</h2>
+                    <div style="height: 300px"><canvas id="grafica4x4" aria-label="Vehículos 4x4 por hora"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5">Otros Tipos de Vehículos (Moto / Restantes)</h2>
+                    <div style="height: 300px"><canvas id="graficaOtros" aria-label="Otros tipos de vehículos por hora"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script>
+        (() => {
+            const provinciaSelect = document.getElementById("provincia");
+            const parqueoSelect = document.getElementById("parqueo");
+            const fechaInput = document.getElementById("fecha");
+            const mensaje = document.getElementById("mensaje");
+            const hoyLocal = () => {
+                const ahora = new Date();
+                const offset = ahora.getTimezoneOffset() * 60000;
+                return new Date(ahora.getTime() - offset).toISOString().slice(0, 10);
+            };
+            const etiquetasHoras = Array.from({ length: 24 }, (_, hora) => `${String(hora).padStart(2, "0")}:00`);
+            const graficas = {};
+
+            function mostrarMensaje(texto, tipo = "danger") {
+                mensaje.textContent = texto;
+                mensaje.className = `alert alert-${tipo}`;
+            }
+
+            function limpiarMensaje() {
+                mensaje.textContent = "";
+                mensaje.className = "alert d-none";
+            }
+
+            async function obtenerJson(url) {
+                const respuesta = await fetch(url);
+                if (!respuesta.ok) {
+                    const detalle = await respuesta.text();
+                    throw new Error(detalle || `La solicitud falló (${respuesta.status}).`);
+                }
+                return respuesta.json();
+            }
+
+            function crearGrafica(canvasId, titulo, color) {
+                return new Chart(document.getElementById(canvasId), {
+                    type: "bar",
+                    data: {
+                        labels: etiquetasHoras,
+                        datasets: [{
+                            label: titulo,
+                            data: Array(24).fill(0),
+                            backgroundColor: color,
+                            borderColor: color,
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { title: { display: true, text: "Hora del día" } },
+                            y: { beginAtZero: true, ticks: { precision: 0 } }
+                        }
+                    }
+                });
+            }
+
+            function actualizarGraficas(datos) {
+                const valoresPorHora = Array(24).fill(null);
+                for (const dato of datos) {
+                    const hora = dato.hora ?? dato.Hora;
+                    if (Number.isInteger(hora) && hora >= 0 && hora < 24) {
+                        valoresPorHora[hora] = dato;
+                    }
+                }
+
+                const series = [
+                    ["total", "Total"],
+                    ["totalSedan", "TotalSedan"],
+                    ["total4x4", "Total4x4"],
+                    ["totalOtros", "TotalOtros"]
+                ];
+                for (const [grafica, propiedad] of Object.entries(graficas)) {
+                    const [camelCase, pascalCase] = series.find(([key]) => key === grafica);
+                    graficas[grafica].data.datasets[0].data = valoresPorHora.map(dato =>
+                        dato ? (dato[camelCase] ?? dato[pascalCase] ?? 0) : 0);
+                    graficas[grafica].update();
+                }
+            }
+
+            async function consultarEstadisticas() {
+                const idParqueo = parqueoSelect.value;
+                if (!idParqueo || !fechaInput.value) {
+                    mostrarMensaje("Seleccione un parqueo y una fecha para consultar.");
+                    return;
+                }
+
+                const tipoMovimiento = document.querySelector('input[name="tipoMovimiento"]:checked').value;
+                const parametros = new URLSearchParams({
+                    idParqueo,
+                    fecha: fechaInput.value,
+                    tipoMovimiento
+                });
+
+                try {
+                    const datos = await obtenerJson(`/api/IngresosApi/estadisticas?${parametros}`);
+                    actualizarGraficas(datos);
+                    limpiarMensaje();
+                } catch (error) {
+                    mostrarMensaje(`No se pudieron cargar las estadísticas: ${error.message}`);
+                }
+            }
+
+            function filtrarParqueos() {
+                const provincia = provinciaSelect.value;
+                const seleccionAnterior = parqueoSelect.value;
+                const parqueos = window.parqueosDisponibles.filter(parqueo =>
+                    parqueo.nombreProvincia === provincia);
+
+                parqueoSelect.replaceChildren(new Option("Seleccione un parqueo", ""));
+                for (const parqueo of parqueos) {
+                    parqueoSelect.add(new Option(parqueo.nombre, parqueo.id));
+                }
+
+                parqueoSelect.disabled = parqueos.length === 0;
+                if (parqueos.some(parqueo => String(parqueo.id) === seleccionAnterior)) {
+                    parqueoSelect.value = seleccionAnterior;
+                } else if (parqueos.length > 0) {
+                    parqueoSelect.value = parqueos[0].id;
+                }
+
+                if (parqueoSelect.value) {
+                    consultarEstadisticas();
+                }
+            }
+
+            async function cargarParqueos() {
+                try {
+                    const parqueos = await obtenerJson("/api/ParqueosApi");
+                    window.parqueosDisponibles = parqueos;
+                    const provincias = [...new Set(parqueos.map(parqueo => parqueo.nombreProvincia))]
+                        .filter(Boolean)
+                        .sort((a, b) => a.localeCompare(b));
+
+                    provinciaSelect.replaceChildren(new Option("Seleccione una provincia", ""));
+                    for (const provincia of provincias) {
+                        provinciaSelect.add(new Option(provincia, provincia));
+                    }
+
+                    if (provincias.length === 0) {
+                        parqueoSelect.replaceChildren(new Option("No hay parqueos disponibles", ""));
+                        parqueoSelect.disabled = true;
+                        mostrarMensaje("No hay parqueos disponibles para consultar.", "warning");
+                        return;
+                    }
+
+                    provinciaSelect.value = provincias[0];
+                    filtrarParqueos();
+                } catch (error) {
+                    mostrarMensaje(`No se pudieron cargar los parqueos: ${error.message}`);
+                }
+            }
+
+            if (!window.Chart || !window.signalR) {
+                mostrarMensaje("No se pudieron cargar las bibliotecas de gráficas o SignalR.");
+                return;
+            }
+
+            fechaInput.value = hoyLocal();
+            graficas.total = crearGrafica("graficaTotal", "Total de vehículos", "rgba(13, 110, 253, 0.65)");
+            graficas.totalSedan = crearGrafica("graficaSedan", "Sedán", "rgba(25, 135, 84, 0.65)");
+            graficas.total4x4 = crearGrafica("grafica4x4", "4x4", "rgba(255, 193, 7, 0.75)");
+            graficas.totalOtros = crearGrafica("graficaOtros", "Otros tipos", "rgba(220, 53, 69, 0.65)");
+
+            provinciaSelect.addEventListener("change", filtrarParqueos);
+            document.getElementById("consultar").addEventListener("click", consultarEstadisticas);
+            window.parqueosDisponibles = [];
+
+            const conexion = new signalR.HubConnectionBuilder()
+                .withUrl("/parqueoHub")
+                .withAutomaticReconnect()
+                .build();
+
+            conexion.on("ActualizarGraficas", async idParqueo => {
+                if (String(parqueoSelect.value) === String(idParqueo) &&
+                    fechaInput.value === hoyLocal()) {
+                    await consultarEstadisticas();
+                }
+            });
+
+            conexion.start().catch(error => {
+                mostrarMensaje(`No se pudo conectar con las actualizaciones en tiempo real: ${error.message}`);
+            });
+
+            cargarParqueos();
+        })();
+    </script>
+}

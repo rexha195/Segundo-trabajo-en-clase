@@ -41,7 +41,8 @@ public class IngresosContextRepository : IIngresosRepository
 
     public IReadOnlyList<EstadisticaHorariaDto> ObtenerEstadisticasPorHora(int idParqueo, DateTime fecha, string tipoMovimiento)
     {
-        var fechaConsulta = fecha.Date;
+        var inicioUtc = DateTime.SpecifyKind(fecha.Date, DateTimeKind.Utc);
+        var finUtc = inicioUtc.AddDays(1);
         var esEntrada = string.Equals(tipoMovimiento, "entrada", StringComparison.OrdinalIgnoreCase);
         var esSalida = string.Equals(tipoMovimiento, "salida", StringComparison.OrdinalIgnoreCase);
         if (!esEntrada && !esSalida)
@@ -52,7 +53,9 @@ public class IngresosContextRepository : IIngresosRepository
         var ingresosPorHora = esEntrada
             ? _context.PrqIngresoautomoviles
                 .AsNoTracking()
-                .Where(i => i.IdParqueo == idParqueo && i.FechaHoraEntrada.Date == fechaConsulta)
+                .Where(i => i.IdParqueo == idParqueo &&
+                            i.FechaHoraEntrada >= inicioUtc &&
+                            i.FechaHoraEntrada < finUtc)
                 .Select(i => new
                 {
                     Hora = i.FechaHoraEntrada.Hour,
@@ -63,7 +66,8 @@ public class IngresosContextRepository : IIngresosRepository
                 .AsNoTracking()
                 .Where(i => i.IdParqueo == idParqueo &&
                             i.FechaHoraSalida.HasValue &&
-                            i.FechaHoraSalida.Value.Date == fechaConsulta)
+                            i.FechaHoraSalida.Value >= inicioUtc &&
+                            i.FechaHoraSalida.Value < finUtc)
                 .Select(i => new
                 {
                     Hora = i.FechaHoraSalida!.Value.Hour,
@@ -137,12 +141,24 @@ public class IngresosContextRepository : IIngresosRepository
 
     public void Insertar(PrqIngresoautomovile ingreso)
     {
+        ingreso.FechaHoraEntrada = DateTime.SpecifyKind(ingreso.FechaHoraEntrada, DateTimeKind.Utc);
+        if (ingreso.FechaHoraSalida.HasValue)
+        {
+            ingreso.FechaHoraSalida = DateTime.SpecifyKind(ingreso.FechaHoraSalida.Value, DateTimeKind.Utc);
+        }
+
         _context.PrqIngresoautomoviles.Add(ingreso);
         _context.SaveChanges();
     }
 
     public void Actualizar(PrqIngresoautomovile ingreso)
     {
+        ingreso.FechaHoraEntrada = DateTime.SpecifyKind(ingreso.FechaHoraEntrada, DateTimeKind.Utc);
+        if (ingreso.FechaHoraSalida.HasValue)
+        {
+            ingreso.FechaHoraSalida = DateTime.SpecifyKind(ingreso.FechaHoraSalida.Value, DateTimeKind.Utc);
+        }
+
         _context.ChangeTracker.Clear();
         _context.PrqIngresoautomoviles.Update(ingreso);
         _context.SaveChanges();
