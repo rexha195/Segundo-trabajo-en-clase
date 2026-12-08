@@ -39,6 +39,56 @@ public class IngresosContextRepository : IIngresosRepository
         return parqueo?.PrecioPorHora ?? 0;
     }
 
+    public IReadOnlyList<EstadisticaHorariaDto> ObtenerEstadisticasPorHora(int idParqueo, DateTime fecha, string tipoMovimiento)
+    {
+        var fechaConsulta = fecha.Date;
+        var esEntrada = string.Equals(tipoMovimiento, "entrada", StringComparison.OrdinalIgnoreCase);
+        var esSalida = string.Equals(tipoMovimiento, "salida", StringComparison.OrdinalIgnoreCase);
+        if (!esEntrada && !esSalida)
+        {
+            throw new ArgumentException("El tipo de movimiento debe ser 'entrada' o 'salida'.", nameof(tipoMovimiento));
+        }
+
+        var ingresosPorHora = esEntrada
+            ? _context.PrqIngresoautomoviles
+                .AsNoTracking()
+                .Where(i => i.IdParqueo == idParqueo && i.FechaHoraEntrada.Date == fechaConsulta)
+                .Select(i => new
+                {
+                    Hora = i.FechaHoraEntrada.Hour,
+                    Tipo = i.IdAutomovilNavigation!.Tipo
+                })
+                .ToList()
+            : _context.PrqIngresoautomoviles
+                .AsNoTracking()
+                .Where(i => i.IdParqueo == idParqueo &&
+                            i.FechaHoraSalida.HasValue &&
+                            i.FechaHoraSalida.Value.Date == fechaConsulta)
+                .Select(i => new
+                {
+                    Hora = i.FechaHoraSalida!.Value.Hour,
+                    Tipo = i.IdAutomovilNavigation!.Tipo
+                })
+                .ToList();
+
+        return Enumerable.Range(0, 24)
+            .Select(hora =>
+            {
+                var movimientos = ingresosPorHora.Where(i => i.Hora == hora).ToList();
+                return new EstadisticaHorariaDto
+                {
+                    Hora = hora,
+                    Total = movimientos.Count,
+                    TotalSedan = movimientos.Count(i => string.Equals(i.Tipo, "sedán", StringComparison.OrdinalIgnoreCase)),
+                    Total4x4 = movimientos.Count(i => string.Equals(i.Tipo, "4x4", StringComparison.OrdinalIgnoreCase)),
+                    TotalOtros = movimientos.Count(i =>
+                        !string.Equals(i.Tipo, "sedán", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(i.Tipo, "4x4", StringComparison.OrdinalIgnoreCase))
+                };
+            })
+            .ToList();
+    }
+
     public IEnumerable<PrqIngresoautomovile> ObtenerPorTipoYFechas(string tipo, DateTime fechaInicio, DateTime fechaFin)
     {
         var ingresos = _context.PrqIngresoautomoviles

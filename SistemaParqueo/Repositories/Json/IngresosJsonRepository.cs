@@ -73,6 +73,48 @@ public class IngresosJsonRepository : IIngresosRepository
         return parqueo?.PrecioPorHora ?? 0;
     }
 
+    public IReadOnlyList<EstadisticaHorariaDto> ObtenerEstadisticasPorHora(int idParqueo, DateTime fecha, string tipoMovimiento)
+    {
+        var fechaConsulta = fecha.Date;
+        var esEntrada = string.Equals(tipoMovimiento, "entrada", StringComparison.OrdinalIgnoreCase);
+        var esSalida = string.Equals(tipoMovimiento, "salida", StringComparison.OrdinalIgnoreCase);
+        if (!esEntrada && !esSalida)
+        {
+            throw new ArgumentException("El tipo de movimiento debe ser 'entrada' o 'salida'.", nameof(tipoMovimiento));
+        }
+
+        var ingresosPorHora = _ingresos
+            .Where(i => i.IdParqueo == idParqueo &&
+                        (esEntrada
+                            ? i.FechaHoraEntrada.Date == fechaConsulta
+                            : i.FechaHoraSalida.HasValue && i.FechaHoraSalida.Value.Date == fechaConsulta))
+            .Select(i => new
+            {
+                Hora = esEntrada
+                    ? i.FechaHoraEntrada.Hour
+                    : i.FechaHoraSalida!.Value.Hour,
+                Tipo = (i.IdAutomovilNavigation ?? _automovilesRepo.ObtenerPorId(i.IdAutomovil))?.Tipo
+            })
+            .ToList();
+
+        return Enumerable.Range(0, 24)
+            .Select(hora =>
+            {
+                var movimientos = ingresosPorHora.Where(i => i.Hora == hora).ToList();
+                return new EstadisticaHorariaDto
+                {
+                    Hora = hora,
+                    Total = movimientos.Count,
+                    TotalSedan = movimientos.Count(i => string.Equals(i.Tipo, "sedán", StringComparison.OrdinalIgnoreCase)),
+                    Total4x4 = movimientos.Count(i => string.Equals(i.Tipo, "4x4", StringComparison.OrdinalIgnoreCase)),
+                    TotalOtros = movimientos.Count(i =>
+                        !string.Equals(i.Tipo, "sedán", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(i.Tipo, "4x4", StringComparison.OrdinalIgnoreCase))
+                };
+            })
+            .ToList();
+    }
+
     public IEnumerable<PrqIngresoautomovile> ObtenerPorTipoYFechas(string tipo, DateTime fechaInicio, DateTime fechaFin)
     {
         var filtrados = _ingresos

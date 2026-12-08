@@ -9,6 +9,7 @@ public interface IIngresosRepository
     PrqIngresoautomovile ObtenerPorId(int id);
     IEnumerable<PrqIngresoautomovile> ObtenerPorAutomovil(int idAutomovil);
     decimal ObtenerPrecioPorHoraPorParqueo(int idParqueo);
+    IReadOnlyList<EstadisticaHorariaDto> ObtenerEstadisticasPorHora(int idParqueo, DateTime fecha, string tipoMovimiento);
     IEnumerable<PrqIngresoautomovile> ObtenerPorTipoYFechas(string tipo, DateTime fechaInicio, DateTime fechaFin);
     IEnumerable<PrqIngresoautomovile> ObtenerPorProvinciaYFechas(string nombreProvincia, DateTime fechaInicio, DateTime fechaFin);
     
