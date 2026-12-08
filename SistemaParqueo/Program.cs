@@ -2,6 +2,7 @@ using SistemaParqueo.Models;
 using SistemaParqueo.Repositories.Interfaces;
 using SistemaParqueo.Repositories.Context;
 using SistemaParqueo.Repositories.Json;
+using SistemaParqueo.Hubs;
 var builder = WebApplication.CreateBuilder(args);
 // Usaremos los de Context (Base de datos) para este API
 // using SistemaParqueo.Repositories.Json; 
@@ -9,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 // ... (código existente de builder)
 
 builder.Services.AddControllersWithViews(); // Asegúrate de que esta línea esté
+builder.Services.AddSignalR();
 builder.Services.AddHttpClient("ParqueoApi", client =>
 {
     var apiBaseUrl = builder.Configuration["ApiBaseUrl"]
@@ -49,6 +51,7 @@ app.UseRouting();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.MapHub<ParqueoHub>("/parqueoHub");
 
 app.MapControllerRoute(
     name: "default",

@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using SistemaParqueo.Hubs;
 using SistemaParqueo.Models;
 using SistemaParqueo.Repositories.Interfaces;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace SistemaParqueo.Controllers;
 
@@ -11,10 +14,12 @@ namespace SistemaParqueo.Controllers;
 public class IngresosApiController : ControllerBase
 {
     private readonly IIngresosRepository _repository;
+    private readonly IHubContext<ParqueoHub> _hubContext;
 
-    public IngresosApiController(IIngresosRepository repository)
+    public IngresosApiController(IIngresosRepository repository, IHubContext<ParqueoHub> hubContext)
     {
         _repository = repository;
+        _hubContext = hubContext;
     }
 
     // GET: api/IngresosApi/5
@@ -31,6 +36,22 @@ public class IngresosApiController : ControllerBase
     public ActionResult<IEnumerable<PrqIngresoautomovile>> GetByAutomovil(int idAutomovil)
     {
         return Ok(_repository.ObtenerPorAutomovil(idAutomovil));
+    }
+
+    // GET: api/IngresosApi/estadisticas
+    [HttpGet("estadisticas")]
+    public ActionResult<IReadOnlyList<EstadisticaHorariaDto>> ObtenerEstadisticas(
+        [FromQuery] int idParqueo,
+        [FromQuery] DateTime fecha,
+        [FromQuery] string tipoMovimiento = "entrada")
+    {
+        if (!string.Equals(tipoMovimiento, "entrada", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(tipoMovimiento, "salida", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest("El tipo de movimiento debe ser 'entrada' o 'salida'.");
+        }
+
+        return Ok(_repository.ObtenerEstadisticasPorHora(idParqueo, fecha, tipoMovimiento));
     }
 
     // GET: api/IngresosApi/buscarPorTipo
@@ -51,16 +72,20 @@ public class IngresosApiController : ControllerBase
 
     // POST: api/IngresosApi
     [HttpPost]
-    public ActionResult Insertar([FromBody] PrqIngresoautomovile ingreso)
+    public async Task<ActionResult> Insertar([FromBody] PrqIngresoautomovile ingreso)
     {
         if (ingreso == null) return BadRequest();
         _repository.Insertar(ingreso);
+        var fecha = ingreso.FechaHoraEntrada.Date;
+        var estadisticas = _repository.ObtenerEstadisticasPorHora(ingreso.IdParqueo, fecha, "entrada");
+        await _hubContext.Clients.All.SendAsync(
+            "ActualizarGraficas", ingreso.IdParqueo, fecha, "entrada", estadisticas);
         return CreatedAtAction(nameof(GetById), new { id = ingreso.Consecutivo }, ingreso);
     }
 
     // PUT: api/IngresosApi/5
     [HttpPut("{id}")]
-    public ActionResult Actualizar(int id, [FromBody] PrqIngresoautomovile ingreso)
+    public async Task<ActionResult> Actualizar(int id, [FromBody] PrqIngresoautomovile ingreso)
     {
         if (id != ingreso.Consecutivo) return BadRequest("El ID de la ruta no coincide con el consecutivo del objeto.");
         
@@ -68,6 +93,13 @@ public class IngresosApiController : ControllerBase
         if (existente == null) return NotFound();
 
         _repository.Actualizar(ingreso);
+        var tipoMovimiento = ingreso.FechaHoraSalida.HasValue ? "salida" : "entrada";
+        var fecha = tipoMovimiento == "salida"
+            ? ingreso.FechaHoraSalida!.Value.Date
+            : ingreso.FechaHoraEntrada.Date;
+        var estadisticas = _repository.ObtenerEstadisticasPorHora(ingreso.IdParqueo, fecha, tipoMovimiento);
+        await _hubContext.Clients.All.SendAsync(
+            "ActualizarGraficas", ingreso.IdParqueo, fecha, tipoMovimiento, estadisticas);
         return NoContent();
     }
 

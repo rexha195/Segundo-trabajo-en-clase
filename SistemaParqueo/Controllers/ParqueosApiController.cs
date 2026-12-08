@@ -16,6 +16,14 @@ public class ParqueosApiController : ControllerBase
         _repository = repository;
     }
 
+    // GET: api/ParqueosApi?nombreProvincia=...
+    [HttpGet]
+    public ActionResult<IEnumerable<PrqParqueo>> GetAll([FromQuery] string? nombreProvincia = null)
+    {
+        var resultados = _repository.ObtenerPorCriterios(nombreProvincia ?? string.Empty, string.Empty, null, null);
+        return Ok(resultados);
+    }
+
     // GET: api/ParqueosApi/5
     [HttpGet("{id}")]
     public ActionResult<PrqParqueo> GetById(int id)
