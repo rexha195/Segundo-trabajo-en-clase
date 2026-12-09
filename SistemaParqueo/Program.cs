@@ -27,6 +27,8 @@ RegistrarRepositorio<IParqueosRepository, ParqueosContextRepository, ParqueosJso
     builder.Services, builder.Configuration, "Parqueos");
 RegistrarRepositorio<IIngresosRepository, IngresosContextRepository, IngresosJsonRepository>(
     builder.Services, builder.Configuration, "Ingresos");
+RegistrarRepositorio<IUsuariosRepository, UsuariosContextRepository, UsuariosJsonRepository>(
+    builder.Services, builder.Configuration, "Usuarios");
 // Add services to the container.
 builder.Services.AddControllersWithViews()
 .AddJsonOptions(options =>
