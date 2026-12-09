@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SistemaParqueo.Models;
 using SistemaParqueo.Models.ViewModels;
@@ -66,6 +67,7 @@ public class AutomovilesController : Controller
         return automovil == null ? NotFound() : View(automovil);
     }
 
+    [Authorize(Roles = "Administrador")]
     public IActionResult Create()
     {
         return View(new AutomovilFormViewModel());
@@ -73,6 +75,7 @@ public class AutomovilesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> Create(AutomovilFormViewModel model)
     {
         if (!ModelState.IsValid)
@@ -97,6 +100,7 @@ public class AutomovilesController : Controller
         }
     }
 
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> Edit(int id)
     {
         var automovil = await ObtenerAutomovil(id);
@@ -108,6 +112,7 @@ public class AutomovilesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> Edit(int id, AutomovilFormViewModel model)
     {
         if (id != model.Id)
@@ -136,6 +141,7 @@ public class AutomovilesController : Controller
         }
     }
 
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> Delete(int id)
     {
         var automovil = await ObtenerAutomovil(id);
@@ -144,6 +150,7 @@ public class AutomovilesController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         try

@@ -1,0 +1,39 @@
+@model RegistrarEntradaViewModel
+@{
+    ViewData["Title"] = "Registrar entrada";
+}
+
+<h1>Registrar entrada</h1>
+<p>La hora de entrada se registra automáticamente en UTC.</p>
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<form asp-action="RegistrarEntrada" method="post">
+    <div class="mb-3">
+        <label asp-for="IdAutomovil" class="form-label">Automóvil</label>
+        <select asp-for="IdAutomovil" class="form-select">
+            <option value="0">Seleccione un automóvil</option>
+            @foreach (var automovil in Model.Automoviles)
+            {
+                <option value="@automovil.Id">@automovil.Fabricante @automovil.Ano — @automovil.Color (#@automovil.Id)</option>
+            }
+        </select>
+        <span asp-validation-for="IdAutomovil" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="IdParqueo" class="form-label">Parqueo</label>
+        <select asp-for="IdParqueo" class="form-select">
+            <option value="0">Seleccione un parqueo</option>
+            @foreach (var parqueo in Model.Parqueos)
+            {
+                <option value="@parqueo.Id">@parqueo.Nombre — @parqueo.NombreProvincia (₡ @parqueo.PrecioPorHora.ToString("N2") / hora)</option>
+            }
+        </select>
+        <span asp-validation-for="IdParqueo" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-success">Registrar entrada</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

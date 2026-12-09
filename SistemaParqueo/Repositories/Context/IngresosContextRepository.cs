@@ -16,6 +16,23 @@ public class IngresosContextRepository : IIngresosRepository
         _context = context;
     }
 
+    public IEnumerable<PrqIngresoautomovile> ObtenerTodos()
+    {
+        var ingresos = _context.PrqIngresoautomoviles
+            .AsNoTracking()
+            .Include(ingreso => ingreso.IdAutomovilNavigation)
+            .Include(ingreso => ingreso.IdParqueoNavigation)
+            .OrderByDescending(ingreso => ingreso.FechaHoraEntrada)
+            .ToList();
+
+        foreach (var ingreso in ingresos)
+        {
+            ingreso.ParqueoAsociado = ingreso.IdParqueoNavigation;
+        }
+
+        return ingresos;
+    }
+
     public PrqIngresoautomovile ObtenerPorId(int id)
     {
         return _context.PrqIngresoautomoviles

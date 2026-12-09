@@ -4,6 +4,10 @@
 }
 
 <h1>Detalles del automóvil</h1>
+@if (!User.IsInRole("Administrador"))
+{
+    <div class="alert alert-info py-2" role="status">Modo Solo Lectura</div>
+}
 <dl class="row">
     <dt class="col-sm-2">ID</dt>
     <dd class="col-sm-10">@Model.Id</dd>
@@ -16,5 +20,8 @@
     <dt class="col-sm-2">Tipo</dt>
     <dd class="col-sm-10">@Model.Tipo</dd>
 </dl>
-<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Editar</a>
+@if (User.IsInRole("Administrador"))
+{
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Editar</a>
+}
 <a asp-action="Index" class="btn btn-secondary">Volver</a>

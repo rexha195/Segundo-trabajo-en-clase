@@ -1,0 +1,29 @@
+@model RegistrarSalidaViewModel
+@{
+    ViewData["Title"] = "Registrar salida y cobro";
+    var ingreso = Model.Ingreso;
+}
+
+<h1>Registrar salida y cobro</h1>
+<p>Confirma la salida para calcular el monto final según las horas iniciadas.</p>
+
+<dl class="row">
+    <dt class="col-sm-3">Vehículo</dt>
+    <dd class="col-sm-9">@(ingreso.IdAutomovilNavigation is null ? $"Automóvil #{ingreso.IdAutomovil}" : $"{ingreso.IdAutomovilNavigation.Fabricante} {ingreso.IdAutomovilNavigation.Ano} (#{ingreso.IdAutomovil})")</dd>
+    <dt class="col-sm-3">Parqueo</dt>
+    <dd class="col-sm-9">@(ingreso.IdParqueoNavigation?.Nombre ?? $"Parqueo #{ingreso.IdParqueo}")</dd>
+    <dt class="col-sm-3">Entrada</dt>
+    <dd class="col-sm-9">@ingreso.FechaHoraEntrada.ToLocalTime().ToString("g")</dd>
+    <dt class="col-sm-3">Salida registrada al confirmar (UTC)</dt>
+    <dd class="col-sm-9">@Model.FechaHoraSalidaUtc.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+    <dt class="col-sm-3">Tarifa por hora</dt>
+    <dd class="col-sm-9">₡ @Model.PrecioPorHora.ToString("N2")</dd>
+    <dt class="col-sm-3">Total estimado</dt>
+    <dd class="col-sm-9"><strong>₡ @Model.TotalEstimado.ToString("N2")</strong></dd>
+</dl>
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<form asp-action="RegistrarSalida" asp-route-id="@ingreso.Consecutivo" method="post">
+    <button type="submit" class="btn btn-primary">Confirmar salida y cobro</button>
+    <a asp-action="Details" asp-route-id="@ingreso.Consecutivo" class="btn btn-secondary">Cancelar</a>
+</form>

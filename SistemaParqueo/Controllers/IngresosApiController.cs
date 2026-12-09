@@ -22,6 +22,13 @@ public class IngresosApiController : ControllerBase
         _hubContext = hubContext;
     }
 
+    // GET: api/IngresosApi
+    [HttpGet]
+    public ActionResult<IEnumerable<PrqIngresoautomovile>> GetAll()
+    {
+        return Ok(_repository.ObtenerTodos());
+    }
+
     // GET: api/IngresosApi/5
     [HttpGet("{id}")]
     public ActionResult<PrqIngresoautomovile> GetById(int id)

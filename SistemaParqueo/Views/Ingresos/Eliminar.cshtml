@@ -1,0 +1,21 @@
+@model PrqIngresoautomovile
+@{
+    ViewData["Title"] = "Eliminar ingreso";
+}
+
+<h1>Eliminar ingreso</h1>
+<p>¿Confirma que desea eliminar este registro de ingreso?</p>
+<dl class="row">
+    <dt class="col-sm-3">Consecutivo</dt>
+    <dd class="col-sm-9">@Model.Consecutivo</dd>
+    <dt class="col-sm-3">Vehículo</dt>
+    <dd class="col-sm-9">@(Model.IdAutomovilNavigation is null ? $"Automóvil #{Model.IdAutomovil}" : $"{Model.IdAutomovilNavigation.Fabricante} (#{Model.IdAutomovil})")</dd>
+    <dt class="col-sm-3">Parqueo</dt>
+    <dd class="col-sm-9">@(Model.IdParqueoNavigation?.Nombre ?? $"Parqueo #{Model.IdParqueo}")</dd>
+    <dt class="col-sm-3">Entrada</dt>
+    <dd class="col-sm-9">@Model.FechaHoraEntrada.ToLocalTime().ToString("g")</dd>
+</dl>
+<form asp-action="Eliminar" asp-route-id="@Model.Consecutivo" method="post">
+    <button type="submit" class="btn btn-danger">Confirmar eliminación</button>
+    <a asp-action="Details" asp-route-id="@Model.Consecutivo" class="btn btn-secondary">Cancelar</a>
+</form>

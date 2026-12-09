@@ -1,0 +1,93 @@
+@model IEnumerable<PrqIngresoautomovile>
+@{
+    ViewData["Title"] = "Ingresos y Cobros";
+    var puedeOperar = User.IsInRole("Cajero") || User.IsInRole("Administrador");
+    var puedeEliminar = User.IsInRole("Administrador");
+}
+
+<h1>Ingresos y Cobros</h1>
+
+@if (!puedeOperar)
+{
+    <div class="alert alert-info py-2" role="status">Modo Solo Lectura</div>
+}
+@if (TempData["CobroRegistrado"] is string cobro)
+{
+    <div class="alert alert-success" role="status">@cobro</div>
+}
+
+@if (puedeOperar)
+{
+    <p>
+        <a asp-action="RegistrarEntrada" class="btn btn-success">Registrar Entrada</a>
+    </p>
+}
+
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Vehículo</th>
+                <th>Parqueo</th>
+                <th>Entrada</th>
+                <th>Salida</th>
+                <th>Duración</th>
+                <th>Monto a cobrar</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var ingreso in Model)
+        {
+            var entrada = ingreso.FechaHoraEntrada.Kind == DateTimeKind.Utc
+                ? ingreso.FechaHoraEntrada
+                : DateTime.SpecifyKind(ingreso.FechaHoraEntrada, DateTimeKind.Utc);
+            var fin = ingreso.FechaHoraSalida.HasValue
+                ? (ingreso.FechaHoraSalida.Value.Kind == DateTimeKind.Utc
+                    ? ingreso.FechaHoraSalida.Value
+                    : DateTime.SpecifyKind(ingreso.FechaHoraSalida.Value, DateTimeKind.Utc))
+                : DateTime.UtcNow;
+            var duracion = fin - entrada;
+            var precio = ingreso.IdParqueoNavigation?.PrecioPorHora ?? 0;
+            var monto = (decimal)Math.Ceiling(Math.Max(0, duracion.TotalHours)) * precio;
+            <tr>
+                <td>
+                    @if (ingreso.IdAutomovilNavigation is not null)
+                    {
+                        @($"{ingreso.IdAutomovilNavigation.Fabricante} {ingreso.IdAutomovilNavigation.Ano} (#{ingreso.IdAutomovil})")
+                    }
+                    else
+                    {
+                        @($"Automóvil #{ingreso.IdAutomovil}")
+                    }
+                </td>
+                <td>@(ingreso.IdParqueoNavigation?.Nombre ?? $"Parqueo #{ingreso.IdParqueo}")</td>
+                <td>@entrada.ToLocalTime().ToString("g")</td>
+                <td>@(ingreso.FechaHoraSalida.HasValue ? fin.ToLocalTime().ToString("g") : "En curso")</td>
+                <td>@duracion.ToString(@"d\.hh\:mm")</td>
+                <td>
+                    @if (ingreso.FechaHoraSalida.HasValue)
+                    {
+                        @($"₡ {monto:N2}")
+                    }
+                    else
+                    {
+                        @($"Estimado: ₡ {monto:N2}")
+                    }
+                </td>
+                <td class="text-nowrap">
+                    <a asp-action="Details" asp-route-id="@ingreso.Consecutivo" class="btn btn-sm btn-info">Detalles</a>
+                    @if (puedeOperar && !ingreso.FechaHoraSalida.HasValue)
+                    {
+                        <a asp-action="RegistrarSalida" asp-route-id="@ingreso.Consecutivo" class="btn btn-sm btn-primary">Registrar Salida / Cobro</a>
+                    }
+                    @if (puedeEliminar)
+                    {
+                        <a asp-action="Eliminar" asp-route-id="@ingreso.Consecutivo" class="btn btn-sm btn-danger">Eliminar</a>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -6,6 +6,7 @@ namespace SistemaParqueo.Repositories.Interfaces;
 
 public interface IIngresosRepository
 {
+    IEnumerable<PrqIngresoautomovile> ObtenerTodos();
     PrqIngresoautomovile ObtenerPorId(int id);
     IEnumerable<PrqIngresoautomovile> ObtenerPorAutomovil(int idAutomovil);
     decimal ObtenerPrecioPorHoraPorParqueo(int idParqueo);

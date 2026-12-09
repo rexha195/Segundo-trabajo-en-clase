@@ -1,0 +1,53 @@
+@model PrqIngresoautomovile
+@{
+    ViewData["Title"] = "Detalles del ingreso";
+    var puedeOperar = User.IsInRole("Cajero") || User.IsInRole("Administrador");
+    var puedeEliminar = User.IsInRole("Administrador");
+    var entrada = Model.FechaHoraEntrada.Kind == DateTimeKind.Utc
+        ? Model.FechaHoraEntrada
+        : DateTime.SpecifyKind(Model.FechaHoraEntrada, DateTimeKind.Utc);
+    var fin = Model.FechaHoraSalida.HasValue
+        ? (Model.FechaHoraSalida.Value.Kind == DateTimeKind.Utc
+            ? Model.FechaHoraSalida.Value
+            : DateTime.SpecifyKind(Model.FechaHoraSalida.Value, DateTimeKind.Utc))
+        : DateTime.UtcNow;
+    var duracion = fin - entrada;
+    var precio = Model.IdParqueoNavigation?.PrecioPorHora ?? 0;
+    var monto = (decimal)Math.Ceiling(Math.Max(0, duracion.TotalHours)) * precio;
+}
+
+<h1>Detalles del ingreso</h1>
+@if (!puedeOperar)
+{
+    <div class="alert alert-info py-2" role="status">Modo Solo Lectura</div>
+}
+@if (TempData["CobroRegistrado"] is string cobro)
+{
+    <div class="alert alert-success" role="status">@cobro</div>
+}
+<dl class="row">
+    <dt class="col-sm-3">Consecutivo</dt>
+    <dd class="col-sm-9">@Model.Consecutivo</dd>
+    <dt class="col-sm-3">Vehículo</dt>
+    <dd class="col-sm-9">@(Model.IdAutomovilNavigation is null ? $"Automóvil #{Model.IdAutomovil}" : $"{Model.IdAutomovilNavigation.Fabricante} {Model.IdAutomovilNavigation.Ano} (#{Model.IdAutomovil})")</dd>
+    <dt class="col-sm-3">Parqueo</dt>
+    <dd class="col-sm-9">@(Model.IdParqueoNavigation?.Nombre ?? $"Parqueo #{Model.IdParqueo}")</dd>
+    <dt class="col-sm-3">Fecha/hora de entrada</dt>
+    <dd class="col-sm-9">@entrada.ToLocalTime().ToString("g")</dd>
+    <dt class="col-sm-3">Fecha/hora de salida</dt>
+    <dd class="col-sm-9">@(Model.FechaHoraSalida.HasValue ? fin.ToLocalTime().ToString("g") : "En curso")</dd>
+    <dt class="col-sm-3">Duración</dt>
+    <dd class="col-sm-9">@duracion.ToString(@"d\.hh\:mm")</dd>
+    <dt class="col-sm-3">Monto a cobrar</dt>
+    <dd class="col-sm-9">@(Model.FechaHoraSalida.HasValue ? $"₡ {monto:N2}" : $"Estimado: ₡ {monto:N2}")</dd>
+</dl>
+
+@if (puedeOperar && !Model.FechaHoraSalida.HasValue)
+{
+    <a asp-action="RegistrarSalida" asp-route-id="@Model.Consecutivo" class="btn btn-primary">Registrar salida y cobrar</a>
+}
+@if (puedeEliminar)
+{
+    <a asp-action="Eliminar" asp-route-id="@Model.Consecutivo" class="btn btn-danger">Eliminar</a>
+}
+<a asp-action="Index" class="btn btn-secondary">Volver</a>

@@ -54,6 +54,13 @@ public class IngresosJsonRepository : IIngresosRepository
         }
     }
 
+    public IEnumerable<PrqIngresoautomovile> ObtenerTodos()
+    {
+        return _ingresos
+            .OrderByDescending(ingreso => ingreso.FechaHoraEntrada)
+            .ToList();
+    }
+
     public PrqIngresoautomovile ObtenerPorId(int id)
     {
         return _ingresos.FirstOrDefault(i => i.Consecutivo == id);

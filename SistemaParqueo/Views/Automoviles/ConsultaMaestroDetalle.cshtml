@@ -3,6 +3,10 @@
 }
 
 <h1>Consulta Maestro/Detalle</h1>
+@if (!User.IsInRole("Administrador"))
+{
+    <div class="alert alert-info py-2" role="status">Modo Solo Lectura</div>
+}
 
 <section aria-labelledby="maestro-heading" class="mb-4">
     <h2 id="maestro-heading">Automóviles</h2>
