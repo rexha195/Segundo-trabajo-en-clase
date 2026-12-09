@@ -60,6 +60,11 @@ public class UsuariosContextRepository : IUsuariosRepository
             .ToList();
     }
 
+    public IEnumerable<PrqRole> ListarRoles()
+    {
+        return _context.PrqRoles.OrderBy(role => role.Id).ToList();
+    }
+
     public IEnumerable<PrqUsuario> ListarUsuariosConRoles()
     {
         return _context.PrqUsuarios

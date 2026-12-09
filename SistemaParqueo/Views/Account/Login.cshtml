@@ -1,0 +1,45 @@
+@{
+    ViewData["Title"] = "Iniciar sesión";
+    var returnUrl = ViewBag.ReturnUrl as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <h1 class="h3 mb-3">Iniciar sesión</h1>
+        <p>Accede de forma segura con tu cuenta de Google.</p>
+
+        @if (TempData["LoginError"] is string loginError)
+        {
+            <div class="alert alert-danger" role="alert">@loginError</div>
+        }
+
+        @if (ViewBag.GoogleLoginEnabled == true)
+        {
+            <form asp-controller="Account" asp-action="ExternalLogin" method="post">
+                <input type="hidden" name="provider" value="Google" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" class="btn btn-primary btn-lg w-100">Iniciar sesión con Google</button>
+            </form>
+        }
+        else
+        {
+            <button type="button" class="btn btn-primary btn-lg w-100" disabled>Iniciar sesión con Google</button>
+            <p class="form-text">Configura Google OAuth para habilitar este acceso.</p>
+        }
+
+        @if (ViewBag.EnableQuickLogin == true)
+        {
+            <hr class="my-4" />
+            <h2 class="h5">Acceso rápido de desarrollo</h2>
+            <p class="text-muted">Solo disponible en Development. Indica el correo de un usuario ya registrado.</p>
+            <form asp-controller="Account" asp-action="QuickLogin" method="post">
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <div class="mb-3">
+                    <label for="correo" class="form-label">Correo</label>
+                    <input id="correo" name="correo" type="email" class="form-control" required />
+                </div>
+                <button type="submit" class="btn btn-outline-secondary w-100">Entrar como usuario existente</button>
+            </form>
+        }
+    </div>
+</div>

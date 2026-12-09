@@ -1,0 +1,57 @@
+@model IEnumerable<SistemaParqueo.Models.PrqUsuario>
+@using SistemaParqueo.Models
+@{
+    ViewData["Title"] = "Usuarios y roles";
+    var roles = (IEnumerable<PrqRole>)ViewBag.Roles;
+}
+
+<h1>Usuarios y roles</h1>
+<p>Asigna uno de los roles disponibles a cada usuario.</p>
+
+@if (ViewBag.GestionMensaje is string mensaje)
+{
+    <div class="alert alert-success" role="status">@mensaje</div>
+}
+@if (ViewBag.GestionError is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Proveedor</th>
+                <th>Rol actual</th>
+                <th>Nuevo rol</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var usuario in Model)
+        {
+            var rolActual = usuario.PrqUsuariosRoles.FirstOrDefault()?.IdRoleNavigation.Nombre;
+            <tr>
+                <td>@usuario.Nombre</td>
+                <td>@usuario.Correo</td>
+                <td>@usuario.ProveedorOAuth</td>
+                <td>@(rolActual ?? "Sin rol")</td>
+                <td>
+                    <form asp-action="GestionarUsuarios" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="usuarioId" value="@usuario.Id" />
+                        <select name="idRole" class="form-select" aria-label="Nuevo rol para @usuario.Nombre">
+                            @foreach (var rol in roles)
+                            {
+                                <option value="@rol.Id" selected="@(rol.Nombre == rolActual)">@rol.Nombre</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-primary text-nowrap">Guardar</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

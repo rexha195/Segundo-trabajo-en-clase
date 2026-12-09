@@ -89,6 +89,11 @@ public class UsuariosJsonRepository : IUsuariosRepository
             .ToList();
     }
 
+    public IEnumerable<PrqRole> ListarRoles()
+    {
+        return _roles.OrderBy(role => role.Id).ToList();
+    }
+
     public IEnumerable<PrqUsuario> ListarUsuariosConRoles()
     {
         return _usuarios.Select(CargarRoles).ToList();

@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -34,6 +34,38 @@
                         </li>
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Estadisticas" asp-action="Index">Gráficas en Tiempo Real</a>
+                        </li>
+                        @if (User.IsInRole("Administrador"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Account" asp-action="GestionarUsuarios">Usuarios y Roles</a>
+                            </li>
+                        }
+                    </ul>
+                    <ul class="navbar-nav align-items-sm-center gap-sm-2">
+                        <li class="nav-item">
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                var currentRole = User.Claims.FirstOrDefault(claim => claim.Type == System.Security.Claims.ClaimTypes.Role)?.Value;
+                                <span class="navbar-text">@User.Identity.Name</span>
+                                <span class="badge bg-secondary">@(currentRole ?? "Sin rol")</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Invitado (Solo Lectura)</span>
+                            }
+                        </li>
+                        <li class="nav-item">
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar Sesión</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <a class="btn btn-outline-primary btn-sm" asp-controller="Account" asp-action="Login">Iniciar Sesión</a>
+                            }
                         </li>
                     </ul>
                 </div>
