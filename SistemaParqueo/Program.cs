@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.AspNetCore.HttpOverrides;
 using SistemaParqueo.Models;
 using SistemaParqueo.Repositories.Interfaces;
 using SistemaParqueo.Repositories.Context;
@@ -13,6 +14,14 @@ var builder = WebApplication.CreateBuilder(args);
 // using SistemaParqueo.Repositories.Json; 
 
 // ... (código existente de builder)
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+    options.ForwardLimit = 1;
+});
 
 builder.Services.AddControllersWithViews(); // Asegúrate de que esta línea esté
 builder.Services.AddSignalR();
@@ -191,6 +200,8 @@ builder.Services.AddControllersWithViews()
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
